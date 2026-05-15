@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DevPulse — Developer Productivity MVP</title>
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0d0f14;
+    --bg2: #13161e;
+    --bg3: #1a1e28;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #e8eaf0;
+    --text2: #8b90a0;
+    --text3: #5a5f70;
+    --accent: #5b8af0;
+    --accent2: #3d6fd4;
+    --green: #3ecf8e;
+    --amber: #f5a623;
+    --red: #e55353;
+    --teal: #38bdf8;
+    --purple: #a78bfa;
+    --font: 'DM Sans', system-ui, sans-serif;
+    --mono: 'DM Mono', monospace;
+    --radius: 10px;
+    --radius-lg: 16px;
+  }
+  body { background: var(--bg); color: var(--text); font-family: var(--font); font-size: 14px; min-height: 100vh; }
+  #root { min-height: 100vh; }
+
+  .app { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; }
+
+  /* Sidebar */
+  .sidebar { background: var(--bg2); border-right: 1px solid var(--border); padding: 0; display: flex; flex-direction: column; }
+  .sidebar-brand { padding: 20px 20px 16px; border-bottom: 1px solid var(--border); }
+  .brand-logo { display: flex; align-items: center; gap: 10px; }
+  .brand-dot { width: 28px; height: 28px; border-radius: 8px; background: var(--accent); display: flex; align-items: center; justify-content: center; }
+  .brand-dot svg { width: 14px; height: 14px; stroke: white; fill: none; stroke-width: 2; }
+  .brand-name { font-size: 15px; font-weight: 600; letter-spacing: -0.3px; }
+  .brand-sub { font-size: 11px; color: var(--text3); letter-spacing: 0.5px; text-transform: uppercase; margin-top: 1px; }
+
+  .sidebar-section { padding: 20px 12px 8px; }
+  .sidebar-label { font-size: 10px; color: var(--text3); letter-spacing: 1px; text-transform: uppercase; padding: 0 8px 8px; }
+  .sidebar-item { display: flex; align-items: center; gap: 9px; padding: 8px 10px; border-radius: 8px; cursor: pointer; color: var(--text2); font-size: 13px; transition: all 0.15s; margin-bottom: 2px; }
+  .sidebar-item:hover { background: var(--bg3); color: var(--text); }
+  .sidebar-item.active { background: rgba(91,138,240,0.12); color: var(--accent); }
+  .sidebar-item svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; flex-shrink: 0; }
+  .sidebar-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+
+  .dev-selector { padding: 12px; border-top: 1px solid var(--border); margin-top: auto; }
+  .dev-selector label { font-size: 10px; color: var(--text3); letter-spacing: 1px; text-transform: uppercase; display: block; margin-bottom: 6px; padding: 0 4px; }
+  .dev-selector select { width: 100%; background: var(--bg3); border: 1px solid var(--border2); color: var(--text); border-radius: 8px; padding: 8px 10px; font-size: 12.5px; font-family: var(--font); cursor: pointer; appearance: none; }
+
+  /* Main */
+  .main { overflow-y: auto; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; padding: 16px 28px; border-bottom: 1px solid var(--border); background: var(--bg); position: sticky; top: 0; z-index: 10; }
+  .topbar-left { display: flex; align-items: center; gap: 12px; }
+  .topbar-title { font-size: 15px; font-weight: 500; }
+  .topbar-sub { font-size: 12.5px; color: var(--text3); }
+  .month-tabs { display: flex; gap: 4px; background: var(--bg2); border: 1px solid var(--border); border-radius: 9px; padding: 3px; }
+  .month-tab { padding: 5px 12px; border-radius: 7px; cursor: pointer; font-size: 12px; font-weight: 500; color: var(--text2); transition: all 0.15s; }
+  .month-tab.active { background: var(--accent); color: white; }
+
+  .content { padding: 24px 28px; }
+
+  /* Pattern badge */
+  .pattern-banner { border-radius: var(--radius-lg); padding: 16px 20px; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; }
+  .pattern-banner.healthy { background: rgba(62,207,142,0.08); border: 1px solid rgba(62,207,142,0.2); }
+  .pattern-banner.watch { background: rgba(245,166,35,0.08); border: 1px solid rgba(245,166,35,0.2); }
+  .pattern-banner.review { background: rgba(229,83,83,0.08); border: 1px solid rgba(229,83,83,0.2); }
+  .pattern-title { font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 8px; }
+  .pattern-title.healthy { color: var(--green); }
+  .pattern-title.watch { color: var(--amber); }
+  .pattern-title.review { color: var(--red); }
+  .pattern-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  .pattern-desc { font-size: 12px; color: var(--text2); margin-top: 4px; max-width: 580px; line-height: 1.5; }
+
+  /* Metric grid */
+  .metrics-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 20px; }
+  .metric-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 16px; position: relative; overflow: hidden; }
+  .metric-card::after { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; }
+  .metric-card.c-blue::after { background: var(--accent); }
+  .metric-card.c-green::after { background: var(--green); }
+  .metric-card.c-amber::after { background: var(--amber); }
+  .metric-card.c-teal::after { background: var(--teal); }
+  .metric-card.c-purple::after { background: var(--purple); }
+  .metric-label { font-size: 10.5px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.7px; margin-bottom: 10px; }
+  .metric-value { font-size: 26px; font-weight: 600; font-family: var(--mono); letter-spacing: -1px; }
+  .metric-unit { font-size: 12px; color: var(--text3); font-family: var(--mono); margin-left: 2px; }
+  .metric-trend { font-size: 11px; color: var(--text3); margin-top: 6px; display: flex; align-items: center; gap: 4px; }
+  .metric-trend .up { color: var(--green); }
+  .metric-trend .down { color: var(--red); }
+  .metric-trend .neutral { color: var(--text3); }
+
+  /* Two-col layout */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .full-col { margin-bottom: 16px; }
+
+  /* Cards */
+  .card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 18px 20px; }
+  .card-title { font-size: 12px; font-weight: 500; color: var(--text2); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+  .card-title svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; }
+
+  /* Interpretation */
+  .insight-item { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .insight-item:last-child { border-bottom: none; }
+  .insight-icon { width: 28px; height: 28px; border-radius: 7px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; }
+  .insight-icon svg { width: 13px; height: 13px; stroke: white; fill: none; stroke-width: 2.5; }
+  .insight-icon.info { background: rgba(91,138,240,0.2); }
+  .insight-icon.info svg { stroke: var(--accent); }
+  .insight-icon.warn { background: rgba(245,166,35,0.2); }
+  .insight-icon.warn svg { stroke: var(--amber); }
+  .insight-icon.ok { background: rgba(62,207,142,0.2); }
+  .insight-icon.ok svg { stroke: var(--green); }
+  .insight-text { flex: 1; }
+  .insight-text strong { font-size: 12.5px; font-weight: 500; color: var(--text); display: block; margin-bottom: 3px; }
+  .insight-text p { font-size: 12px; color: var(--text2); line-height: 1.55; }
+
+  /* Next steps */
+  .step-item { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; border-radius: var(--radius); margin-bottom: 8px; background: var(--bg3); border: 1px solid var(--border); }
+  .step-num { width: 20px; height: 20px; border-radius: 6px; background: var(--accent); color: white; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 600; flex-shrink: 0; margin-top: 1px; }
+  .step-body strong { font-size: 12.5px; font-weight: 500; color: var(--text); display: block; margin-bottom: 2px; }
+  .step-body p { font-size: 12px; color: var(--text2); line-height: 1.5; }
+
+  /* PR timeline */
+  .timeline { display: flex; gap: 0; height: 24px; border-radius: 6px; overflow: hidden; width: 100%; }
+  .timeline-seg { height: 100%; display: flex; align-items: center; justify-content: center; font-size: 10px; color: white; font-weight: 500; transition: flex 0.3s; min-width: 20px; }
+  .timeline-seg.review { background: rgba(167,139,250,0.7); }
+  .timeline-seg.wait { background: rgba(245,166,35,0.7); }
+  .timeline-seg.deploy { background: rgba(56,189,248,0.7); }
+  .timeline-labels { display: flex; gap: 14px; margin-top: 8px; }
+  .tl-label { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text2); }
+  .tl-dot { width: 8px; height: 8px; border-radius: 2px; }
+
+  /* Bug table */
+  .bug-table { width: 100%; border-collapse: collapse; }
+  .bug-table th { font-size: 10.5px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.6px; text-align: left; padding: 0 0 10px; border-bottom: 1px solid var(--border); font-weight: 500; }
+  .bug-table td { font-size: 12px; padding: 9px 0; border-bottom: 1px solid var(--border); color: var(--text2); vertical-align: middle; }
+  .bug-table tr:last-child td { border-bottom: none; }
+  .severity-badge { display: inline-block; padding: 2px 8px; border-radius: 5px; font-size: 10.5px; font-weight: 500; }
+  .severity-badge.high { background: rgba(229,83,83,0.15); color: var(--red); }
+  .severity-badge.medium { background: rgba(245,166,35,0.15); color: var(--amber); }
+  .severity-badge.low { background: rgba(62,207,142,0.15); color: var(--green); }
+  .status-dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; margin-right: 5px; }
+  .status-dot.open { background: var(--red); }
+  .status-dot.closed { background: var(--green); }
+
+  /* Manager view */
+  .mgr-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .mgr-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 16px; }
+  .mgr-card-header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .mgr-avatar { width: 32px; height: 32px; border-radius: 8px; background: rgba(91,138,240,0.2); color: var(--accent); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; flex-shrink: 0; }
+  .mgr-name { font-size: 13px; font-weight: 500; }
+  .mgr-sub { font-size: 11px; color: var(--text3); }
+  .mgr-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .mgr-stat { }
+  .mgr-stat-label { font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 3px; }
+  .mgr-stat-val { font-size: 16px; font-weight: 600; font-family: var(--mono); }
+  .signal-badge { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 10.5px; font-weight: 500; margin-top: 10px; }
+  .signal-badge.healthy { background: rgba(62,207,142,0.12); color: var(--green); }
+  .signal-badge.watch { background: rgba(245,166,35,0.12); color: var(--amber); }
+
+  /* Chart canvas wrapper */
+  .chart-wrap { position: relative; height: 180px; margin-top: 8px; }
+
+  /* Tab bar for views */
+  .view-tabs { display: flex; gap: 6px; padding: 16px 28px 0; border-bottom: 1px solid var(--border); }
+  .view-tab { padding: 8px 16px; border-radius: 8px 8px 0 0; cursor: pointer; font-size: 12.5px; font-weight: 500; color: var(--text3); border: 1px solid transparent; border-bottom: none; transition: all 0.15s; position: relative; bottom: -1px; }
+  .view-tab.active { background: var(--bg); border-color: var(--border); color: var(--accent); }
+  .view-tab:hover:not(.active) { color: var(--text2); }
+
+  .empty { color: var(--text3); font-size: 12px; padding: 12px 0; }
+  .divider { border: none; border-top: 1px solid var(--border); margin: 4px 0; }
+
+  /* Responsive */
+  @media (max-width: 900px) {
+    .app { grid-template-columns: 1fr; }
+    .sidebar { display: none; }
+    .metrics-grid { grid-template-columns: repeat(2, 1fr); }
+    .two-col { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useRef } = React;
+
+// ── Raw Data ────────────────────────────────────────────────────────────────
+
+const DEVELOPERS = [
+  { id:'DEV-001', name:'Ava Chen',    manager:'Rina Kapoor',  team:'Payments API',   type:'backend',  level:'SDE2' },
+  { id:'DEV-002', name:'Noah Patel',  manager:'Rina Kapoor',  team:'Payments API',   type:'backend',  level:'SDE1' },
+  { id:'DEV-006', name:'Ishan Mehta', manager:'Rina Kapoor',  team:'Payments API',   type:'backend',  level:'SDE3' },
+  { id:'DEV-003', name:'Mia Lopez',   manager:'Samir Gupta',  team:'Checkout Web',   type:'frontend', level:'SDE1' },
+  { id:'DEV-004', name:'Lucas Reed',  manager:'Samir Gupta',  team:'Checkout Web',   type:'frontend', level:'SDE2' },
+  { id:'DEV-008', name:'Zara Khan',   manager:'Samir Gupta',  team:'Checkout Web',   type:'frontend', level:'SDE1' },
+  { id:'DEV-005', name:'Emma Roy',    manager:'Priya Nair',   team:'Mobile Growth',  type:'mobile',   level:'SDE1' },
+  { id:'DEV-007', name:'Owen Brooks', manager:'Priya Nair',   team:'Mobile Growth',  type:'mobile',   level:'SDE2' },
+];
+
+const METRICS = [
+  { devId:'DEV-001', month:'2026-03', issues:2, prs:2, deploys:2, bugs:0, cycle:3.95, lead:2.4,  bugRate:0,   hint:'Healthy flow' },
+  { devId:'DEV-001', month:'2026-04', issues:2, prs:2, deploys:2, bugs:0, cycle:3.9,  lead:3.35, bugRate:0,   hint:'Healthy flow' },
+  { devId:'DEV-002', month:'2026-03', issues:2, prs:2, deploys:2, bugs:0, cycle:5.9,  lead:4.3,  bugRate:0,   hint:'Healthy flow' },
+  { devId:'DEV-002', month:'2026-04', issues:2, prs:2, deploys:2, bugs:1, cycle:5.4,  lead:3.75, bugRate:0.5, hint:'Quality watch' },
+  { devId:'DEV-006', month:'2026-03', issues:2, prs:2, deploys:2, bugs:0, cycle:3.75, lead:2.35, bugRate:0,   hint:'Healthy flow' },
+  { devId:'DEV-006', month:'2026-04', issues:2, prs:2, deploys:2, bugs:1, cycle:3.7,  lead:2.35, bugRate:0.5, hint:'Quality watch' },
+  { devId:'DEV-003', month:'2026-03', issues:2, prs:2, deploys:2, bugs:1, cycle:4.05, lead:3.85, bugRate:0.5, hint:'Quality watch' },
+  { devId:'DEV-003', month:'2026-04', issues:2, prs:2, deploys:2, bugs:0, cycle:3.05, lead:3.55, bugRate:0,   hint:'Healthy flow' },
+  { devId:'DEV-004', month:'2026-03', issues:2, prs:2, deploys:2, bugs:0, cycle:3.85, lead:2.1,  bugRate:0,   hint:'Healthy flow' },
+  { devId:'DEV-004', month:'2026-04', issues:2, prs:2, deploys:2, bugs:0, cycle:3.55, lead:2.9,  bugRate:0,   hint:'Healthy flow' },
+  { devId:'DEV-008', month:'2026-03', issues:2, prs:2, deploys:2, bugs:0, cycle:3.8,  lead:3.15, bugRate:0,   hint:'Healthy flow' },
+  { devId:'DEV-008', month:'2026-04', issues:2, prs:2, deploys:2, bugs:1, cycle:3.85, lead:3.4,  bugRate:0.5, hint:'Quality watch' },
+  { devId:'DEV-005', month:'2026-03', issues:2, prs:2, deploys:2, bugs:1, cycle:5.95, lead:4.95, bugRate:0.5, hint:'Quality watch' },
+  { devId:'DEV-005', month:'2026-04', issues:2, prs:2, deploys:2, bugs:0, cycle:6.5,  lead:4.7,  bugRate:0,   hint:'Needs review' },
+  { devId:'DEV-007', month:'2026-03', issues:2, prs:2, deploys:2, bugs:1, cycle:4.55, lead:4.3,  bugRate:0.5, hint:'Quality watch' },
+  { devId:'DEV-007', month:'2026-04', issues:2, prs:2, deploys:2, bugs:0, cycle:4.8,  lead:3.65, bugRate:0,   hint:'Healthy flow' },
+];
+
+const PR_DATA = {
+  'DEV-001': { '2026-03': { reviewWait:12.55, mergeTime:31.05, linesChanged:338, reviewRounds:2.5 }, '2026-04': { reviewWait:10.3, mergeTime:24.8, linesChanged:378, reviewRounds:2 } },
+  'DEV-002': { '2026-03': { reviewWait:24.2, mergeTime:43.2, linesChanged:312, reviewRounds:2 }, '2026-04': { reviewWait:24.0, mergeTime:40.5, linesChanged:560, reviewRounds:1.5 } },
+  'DEV-006': { '2026-03': { reviewWait:9.6, mergeTime:23.6, linesChanged:302, reviewRounds:2 }, '2026-04': { reviewWait:6.0, mergeTime:18.5, linesChanged:673, reviewRounds:2 } },
+  'DEV-003': { '2026-03': { reviewWait:17.25, mergeTime:37.25, linesChanged:557, reviewRounds:1 }, '2026-04': { reviewWait:10.95, mergeTime:33.45, linesChanged:454, reviewRounds:1.5 } },
+  'DEV-004': { '2026-03': { reviewWait:9.2, mergeTime:22.2, linesChanged:375, reviewRounds:1 }, '2026-04': { reviewWait:13.9, mergeTime:29.9, linesChanged:447, reviewRounds:2 } },
+  'DEV-008': { '2026-03': { reviewWait:20.15, mergeTime:37.15, linesChanged:425, reviewRounds:1 }, '2026-04': { reviewWait:19.1, mergeTime:38.6, linesChanged:299, reviewRounds:2 } },
+  'DEV-005': { '2026-03': { reviewWait:21.0, mergeTime:38.5, linesChanged:378, reviewRounds:2.5 }, '2026-04': { reviewWait:15.0, mergeTime:29.5, linesChanged:604, reviewRounds:3 } },
+  'DEV-007': { '2026-03': { reviewWait:16.55, mergeTime:35.05, linesChanged:399, reviewRounds:1.5 }, '2026-04': { reviewWait:15.45, mergeTime:29.45, linesChanged:440, reviewRounds:2.5 } },
+};
+
+const BUGS = [
+  { id:'BUG-001', devId:'DEV-002', issueId:'JIRA-007', month:'2026-04', severity:'medium', status:'Open',   cause:'test gap' },
+  { id:'BUG-002', devId:'DEV-006', issueId:'JIRA-012', month:'2026-04', severity:'low',    status:'Open',   cause:'release config' },
+  { id:'BUG-003', devId:'DEV-008', issueId:'JIRA-024', month:'2026-04', severity:'high',   status:'Open',   cause:'edge case' },
+  { id:'BUG-004', devId:'DEV-003', issueId:'JIRA-013', month:'2026-03', severity:'medium', status:'Closed', cause:'edge case' },
+  { id:'BUG-005', devId:'DEV-005', issueId:'JIRA-025', month:'2026-03', severity:'medium', status:'Closed', cause:'test gap' },
+  { id:'BUG-006', devId:'DEV-007', issueId:'JIRA-029', month:'2026-03', severity:'high',   status:'Closed', cause:'edge case' },
+];
+
+const MANAGER_DATA = [
+  { id:'MGR-01', name:'Rina Kapoor',  team:'Payments API',  '2026-03':{ size:3, lead:3.02, cycle:4.53, bugRate:0,    signal:'Healthy flow' }, '2026-04':{ size:3, lead:3.15, cycle:4.33, bugRate:0.33, signal:'Watch bottlenecks' } },
+  { id:'MGR-02', name:'Samir Gupta',  team:'Checkout Web',  '2026-03':{ size:3, lead:3.03, cycle:3.9,  bugRate:0.17, signal:'Watch bottlenecks' }, '2026-04':{ size:3, lead:3.28, cycle:3.48, bugRate:0.17, signal:'Watch bottlenecks' } },
+  { id:'MGR-03', name:'Priya Nair',   team:'Mobile Growth', '2026-03':{ size:2, lead:4.63, cycle:5.25, bugRate:0.5,  signal:'Watch bottlenecks' }, '2026-04':{ size:2, lead:4.18, cycle:5.65, bugRate:0,    signal:'Healthy flow' } },
+];
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+
+function getPatternClass(hint) {
+  if (hint === 'Healthy flow') return 'healthy';
+  if (hint === 'Quality watch') return 'watch';
+  return 'review';
+}
+
+function generateInsights(m, pr, dev) {
+  const insights = [];
+
+  if (m.bugRate > 0) {
+    insights.push({ type:'warn', title:'Production bug escaped this month', body:`A bug reached prod (bug rate ${(m.bugRate*100).toFixed(0)}%). This often signals rushed code review or insufficient test coverage — worth investigating root cause before it becomes a pattern.` });
+  } else {
+    insights.push({ type:'ok', title:'Clean quality signal — no escaped bugs', body:`No production bugs this month. Combined with ${m.deploys} successful deployments, the safety net appears healthy.` });
+  }
+
+  if (pr && pr.reviewWait > 20) {
+    insights.push({ type:'warn', title:'Review wait time is high', body:`PRs waited ~${pr.reviewWait.toFixed(1)}h on average before the first review. This is often the biggest bottleneck in lead time — consider scheduling dedicated review blocks.` });
+  } else if (pr) {
+    insights.push({ type:'info', title:'Review response looks reasonable', body:`First review arrived within ~${pr.reviewWait.toFixed(1)}h on average. The review loop is not the primary bottleneck this month.` });
+  }
+
+  if (m.cycle > 5.5) {
+    insights.push({ type:'warn', title:'Cycle time is above 5.5 days', body:`At ${m.cycle.toFixed(1)} days average, tasks are staying In Progress longer than typical. Consider whether work items are being broken into smaller, deliverable chunks.` });
+  } else {
+    insights.push({ type:'ok', title:'Cycle time looks healthy', body:`${m.cycle.toFixed(1)} days average cycle time. Work is moving through the pipeline at a reasonable pace.` });
+  }
+
+  if (m.lead > 4.5) {
+    insights.push({ type:'warn', title:'Lead time to production is elevated', body:`${m.lead.toFixed(1)} days from PR open to prod is on the higher end. The gap between merge and deploy is worth examining — are there queue delays in the CI/CD pipeline?` });
+  } else {
+    insights.push({ type:'info', title:'Lead time to production', body:`${m.lead.toFixed(1)} days average from PR open to production deployment. This is the total time a change takes to reach users once review starts.` });
+  }
+
+  return insights;
+}
+
+function generateSteps(m, pr) {
+  const steps = [];
+
+  if (m.bugRate > 0) {
+    steps.push({ title:'Review the escaped bug root cause', body:'Check whether it\'s a test gap, an edge case, or a config issue. One fix targeted at the cause prevents the whole category.' });
+  }
+
+  if (pr && pr.reviewWait > 18) {
+    steps.push({ title:'Break up PR size or schedule review time', body:`Average ${pr.reviewWait.toFixed(0)}h wait for first review. Smaller PRs get faster reviews — or align with a teammate on a daily review slot.` });
+  }
+
+  if (m.cycle > 5.5) {
+    steps.push({ title:'Split large issues into smaller tasks', body:'Cycle time of ' + m.cycle.toFixed(1) + ' days suggests work items might be too broad. Splitting into 1–2 day sub-tasks shortens the feedback loop.' });
+  }
+
+  if (steps.length < 2) {
+    steps.push({ title:'Keep the current cadence and document what\'s working', body:'Healthy metrics are rare — write a short retrospective note on what made this month smooth so the team can replicate it.' });
+  }
+
+  return steps.slice(0, 3);
+}
+
+// ── Icon components ──────────────────────────────────────────────────────────
+const Icon = ({ name }) => {
+  const icons = {
+    zap:     <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>,
+    bug:     <><path d="M9 9v-1a3 3 0 0 1 6 0v1"/><path d="M8 9h8a6 6 0 0 1 1 3.5c0 2.5-2 4.5-4.5 4.5h-1C9 17 7 15 7 12.5A6 6 0 0 1 8 9z"/><path d="M22 17h-1a4 4 0 0 1-4 4"/><path d="M2 17h1a4 4 0 0 0 4 4"/><path d="M20 12h1"/><path d="M3 12h1"/></>,
+    clock:   <><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></>,
+    rocket:  <><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></>,
+    chart:   <><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></>,
+    info:    <><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></>,
+    check:   <path d="M20 6 9 17l-5-5"/>,
+    alert:   <><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></>,
+    users:   <><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></>,
+    git:     <><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><path d="M6 9v12"/></>,
+  };
+  return <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">{icons[name] || icons.info}</svg>;
+};
+
+// ── Bar Sparkline ────────────────────────────────────────────────────────────
+function BarSparkline({ devId, month, field }) {
+  const canvasRef = useRef(null);
+  const chartRef = useRef(null);
+
+  useEffect(() => {
+    if (!canvasRef.current) return;
+    if (chartRef.current) { chartRef.current.destroy(); chartRef.current = null; }
+
+    const devMetrics = METRICS.filter(m => m.devId === devId).sort((a,b) => a.month.localeCompare(b.month));
+    const labels = devMetrics.map(m => m.month === '2026-03' ? 'Mar' : 'Apr');
+    const vals = devMetrics.map(m => +m[field].toFixed(2));
+
+    const colors = vals.map((_, i) => devMetrics[i].month === month ? '#5b8af0' : 'rgba(91,138,240,0.3)');
+
+    chartRef.current = new Chart(canvasRef.current, {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [{ data: vals, backgroundColor: colors, borderRadius: 4, borderSkipped: false }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ctx.raw.toFixed(2) } } },
+        scales: {
+          x: { grid: { display: false }, ticks: { color: '#5a5f70', font: { size: 10 } }, border: { display: false } },
+          y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#5a5f70', font: { size: 10 } }, border: { display: false } }
+        }
+      }
+    });
+  }, [devId, month, field]);
+
+  return <div style={{position:'relative',height:'120px'}}><canvas ref={canvasRef} role="img" aria-label="Metric trend over months"></canvas></div>;
+}
+
+// ── IC View ──────────────────────────────────────────────────────────────────
+function ICView({ devId, month }) {
+  const dev = DEVELOPERS.find(d => d.id === devId);
+  const m = METRICS.find(x => x.devId === devId && x.month === month);
+  const prData = PR_DATA[devId]?.[month];
+
+  if (!dev || !m) return <div className="empty">No data for this selection.</div>;
+
+  const patClass = getPatternClass(m.hint);
+  const patDescriptions = {
+    'Healthy flow': 'Metrics are in a good range. Deliveries are clean, review loops are functioning, and no escaped bugs this period.',
+    'Quality watch': 'A bug escaped to production this period. While throughput is healthy, review the root cause before it becomes a trend.',
+    'Needs review': 'Cycle time is elevated and warrants attention. Consider breaking down work items and reviewing for any invisible blockers.',
+  };
+
+  const insights = generateInsights(m, prData, dev);
+  const steps = generateSteps(m, prData);
+
+  // Review time breakdown for PR timeline
+  const reviewH = prData ? prData.reviewWait : 0;
+  const mergeH = prData ? (prData.mergeTime - prData.reviewWait) : 0;
+  const deployH = m.lead * 24 - (prData ? prData.mergeTime : 0);
+  const totalH = reviewH + mergeH + Math.max(deployH, 2);
+  const rPct = Math.round((reviewH / totalH) * 100);
+  const mPct = Math.round((mergeH / totalH) * 100);
+  const dPct = 100 - rPct - mPct;
+
+  return (
+    <div>
+      {/* Pattern Banner */}
+      <div className={`pattern-banner ${patClass}`}>
+        <div>
+          <div className={`pattern-title ${patClass}`}>
+            <span className="pattern-dot"></span>
+            {m.hint}
+          </div>
+          <div className="pattern-desc">{patDescriptions[m.hint]}</div>
+        </div>
+        <div style={{textAlign:'right', flexShrink:0}}>
+          <div style={{fontSize:'11px',color:'var(--text3)'}}>Developer</div>
+          <div style={{fontWeight:600,fontSize:'14px'}}>{dev.name}</div>
+          <div style={{fontSize:'11px',color:'var(--text3)',marginTop:2}}>{dev.level} · {dev.team}</div>
+        </div>
+      </div>
+
+      {/* 5 Metric Cards */}
+      <div className="metrics-grid">
+        <div className="metric-card c-teal">
+          <div className="metric-label">Lead Time</div>
+          <div className="metric-value">{m.lead.toFixed(1)}<span className="metric-unit">d</span></div>
+          <div className="metric-trend">PR open → prod deploy</div>
+        </div>
+        <div className="metric-card c-purple">
+          <div className="metric-label">Cycle Time</div>
+          <div className="metric-value">{m.cycle.toFixed(1)}<span className="metric-unit">d</span></div>
+          <div className="metric-trend">In progress → Done</div>
+        </div>
+        <div className={`metric-card ${m.bugRate > 0 ? 'c-amber' : 'c-green'}`}>
+          <div className="metric-label">Bug Rate</div>
+          <div className="metric-value">{(m.bugRate * 100).toFixed(0)}<span className="metric-unit">%</span></div>
+          <div className="metric-trend">Escaped bugs / issues done</div>
+        </div>
+        <div className="metric-card c-blue">
+          <div className="metric-label">Deploy Frequency</div>
+          <div className="metric-value">{m.deploys}<span className="metric-unit">× mo</span></div>
+          <div className="metric-trend">Successful prod deploys</div>
+        </div>
+        <div className="metric-card c-green">
+          <div className="metric-label">PR Throughput</div>
+          <div className="metric-value">{m.prs}<span className="metric-unit">PRs</span></div>
+          <div className="metric-trend">Merged this month</div>
+        </div>
+      </div>
+
+      {/* Insights + Steps */}
+      <div className="two-col">
+        <div className="card">
+          <div className="card-title"><Icon name="info" /> What the metrics suggest</div>
+          {insights.map((ins, i) => (
+            <div className="insight-item" key={i}>
+              <div className={`insight-icon ${ins.type}`}>
+                <Icon name={ins.type === 'warn' ? 'alert' : ins.type === 'ok' ? 'check' : 'info'} />
+              </div>
+              <div className="insight-text">
+                <strong>{ins.title}</strong>
+                <p>{ins.body}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="card">
+          <div className="card-title"><Icon name="rocket" /> Suggested next steps</div>
+          {steps.map((s, i) => (
+            <div className="step-item" key={i}>
+              <div className="step-num">{i+1}</div>
+              <div className="step-body">
+                <strong>{s.title}</strong>
+                <p>{s.body}</p>
+              </div>
+            </div>
+          ))}
+
+          {BUGS.filter(b => b.devId === devId && b.month === month).length > 0 && (
+            <>
+              <hr className="divider" style={{margin:'14px 0'}} />
+              <div className="card-title"><Icon name="bug" /> Bug detail</div>
+              <table className="bug-table">
+                <thead><tr><th>ID</th><th>Severity</th><th>Cause</th><th>Status</th></tr></thead>
+                <tbody>
+                  {BUGS.filter(b => b.devId === devId && b.month === month).map(b => (
+                    <tr key={b.id}>
+                      <td style={{color:'var(--text)',fontFamily:'var(--mono)',fontSize:'11px'}}>{b.id}</td>
+                      <td><span className={`severity-badge ${b.severity}`}>{b.severity}</span></td>
+                      <td>{b.cause}</td>
+                      <td><span className="status-dot" style={{background: b.status==='Open' ? 'var(--red)' : 'var(--green)'}}></span>{b.status}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* PR Breakdown + trend charts */}
+      <div className="two-col">
+        <div className="card">
+          <div className="card-title"><Icon name="git" /> PR pipeline breakdown</div>
+          {prData ? (
+            <>
+              <div style={{fontSize:'11px',color:'var(--text3)',marginBottom:6}}>How lead time ({m.lead.toFixed(1)}d) is distributed across the PR lifecycle</div>
+              <div className="timeline">
+                <div className="timeline-seg review" style={{flex:rPct}}>{rPct}%</div>
+                <div className="timeline-seg wait"   style={{flex:mPct}}>{mPct}%</div>
+                <div className="timeline-seg deploy"  style={{flex:dPct}}>{dPct}%</div>
+              </div>
+              <div className="timeline-labels">
+                <span className="tl-label"><span className="tl-dot" style={{background:'rgba(167,139,250,0.7)'}}></span>Review wait ({reviewH.toFixed(1)}h)</span>
+                <span className="tl-label"><span className="tl-dot" style={{background:'rgba(245,166,35,0.7)'}}></span>Review → merge ({mergeH.toFixed(1)}h)</span>
+                <span className="tl-label"><span className="tl-dot" style={{background:'rgba(56,189,248,0.7)'}}></span>Deploy ({Math.max(deployH,2).toFixed(1)}h)</span>
+              </div>
+              <div style={{marginTop:12,display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:8}}>
+                <div><div style={{fontSize:'10px',color:'var(--text3)',textTransform:'uppercase',letterSpacing:'0.6px',marginBottom:3}}>Avg lines/PR</div><div style={{fontFamily:'var(--mono)',fontWeight:600}}>{prData.linesChanged}</div></div>
+                <div><div style={{fontSize:'10px',color:'var(--text3)',textTransform:'uppercase',letterSpacing:'0.6px',marginBottom:3}}>Review rounds</div><div style={{fontFamily:'var(--mono)',fontWeight:600}}>{prData.reviewRounds}</div></div>
+                <div><div style={{fontSize:'10px',color:'var(--text3)',textTransform:'uppercase',letterSpacing:'0.6px',marginBottom:3}}>Merge time</div><div style={{fontFamily:'var(--mono)',fontWeight:600}}>{prData.mergeTime.toFixed(1)}h</div></div>
+              </div>
+            </>
+          ) : <div className="empty">No PR data available</div>}
+        </div>
+
+        <div className="card">
+          <div className="card-title"><Icon name="chart" /> Cycle time trend</div>
+          <BarSparkline devId={devId} month={month} field="cycle" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Manager View ─────────────────────────────────────────────────────────────
+function ManagerView({ month }) {
+  const canvasRef = useRef(null);
+  const chartRef = useRef(null);
+
+  useEffect(() => {
+    if (!canvasRef.current) return;
+    if (chartRef.current) { chartRef.current.destroy(); chartRef.current = null; }
+
+    const mgrs = MANAGER_DATA;
+    chartRef.current = new Chart(canvasRef.current, {
+      type: 'bar',
+      data: {
+        labels: mgrs.map(m => m.team),
+        datasets: [
+          { label: 'Avg Lead Time (days)', data: mgrs.map(m => +(m[month]?.lead || 0).toFixed(2)), backgroundColor: '#5b8af0', borderRadius: 4 },
+          { label: 'Avg Cycle Time (days)', data: mgrs.map(m => +(m[month]?.cycle || 0).toFixed(2)), backgroundColor: 'rgba(167,139,250,0.7)', borderRadius: 4 },
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${ctx.raw.toFixed(2)}d` } }
+        },
+        scales: {
+          x: { grid: { display: false }, ticks: { color: '#5a5f70', font: { size: 11 } }, border: { display: false } },
+          y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#5a5f70', font: { size: 10 }, callback: v => v+'d' }, border: { display: false } }
+        }
+      }
+    });
+  }, [month]);
+
+  return (
+    <div>
+      <div className="mgr-grid" style={{marginBottom:20}}>
+        {MANAGER_DATA.map(mgr => {
+          const data = mgr[month] || {};
+          const sc = data.signal === 'Healthy flow' ? 'healthy' : 'watch';
+          const initials = mgr.name.split(' ').map(n=>n[0]).join('');
+          return (
+            <div className="mgr-card" key={mgr.id}>
+              <div className="mgr-card-header">
+                <div className="mgr-avatar">{initials}</div>
+                <div>
+                  <div className="mgr-name">{mgr.name}</div>
+                  <div className="mgr-sub">{mgr.team} · {data.size} devs</div>
+                </div>
+              </div>
+              <div className="mgr-stats">
+                <div className="mgr-stat">
+                  <div className="mgr-stat-label">Avg lead time</div>
+                  <div className="mgr-stat-val">{data.lead?.toFixed(1)}d</div>
+                </div>
+                <div className="mgr-stat">
+                  <div className="mgr-stat-label">Avg cycle time</div>
+                  <div className="mgr-stat-val">{data.cycle?.toFixed(1)}d</div>
+                </div>
+                <div className="mgr-stat">
+                  <div className="mgr-stat-label">Bug rate</div>
+                  <div className="mgr-stat-val" style={{color: data.bugRate > 0.3 ? 'var(--amber)' : 'var(--green)' }}>{((data.bugRate||0)*100).toFixed(0)}%</div>
+                </div>
+                <div className="mgr-stat">
+                  <div className="mgr-stat-label">Team signal</div>
+                  <div><span className={`signal-badge ${sc}`}>{data.signal}</span></div>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="card full-col">
+        <div className="card-title"><Icon name="chart" /> Team comparison — lead time vs cycle time</div>
+        <div style={{display:'flex',gap:14,marginBottom:10,fontSize:11,color:'var(--text3)'}}>
+          <span style={{display:'flex',alignItems:'center',gap:5}}><span style={{width:10,height:10,borderRadius:2,background:'#5b8af0',display:'inline-block'}}></span>Lead time</span>
+          <span style={{display:'flex',alignItems:'center',gap:5}}><span style={{width:10,height:10,borderRadius:2,background:'rgba(167,139,250,0.7)',display:'inline-block'}}></span>Cycle time</span>
+        </div>
+        <div className="chart-wrap" style={{height:200}}>
+          <canvas ref={canvasRef} role="img" aria-label="Team comparison bar chart showing lead time and cycle time per team manager">Team performance data</canvas>
+        </div>
+      </div>
+
+      <div className="card full-col">
+        <div className="card-title"><Icon name="bug" /> All escaped bugs — {month}</div>
+        {BUGS.filter(b => b.month === month).length === 0
+          ? <div className="empty">No escaped bugs reported this month.</div>
+          : (
+          <table className="bug-table" style={{width:'100%'}}>
+            <thead><tr><th>Bug ID</th><th>Developer</th><th>Team</th><th>Severity</th><th>Root cause</th><th>Status</th></tr></thead>
+            <tbody>
+              {BUGS.filter(b => b.month === month).map(b => {
+                const dev = DEVELOPERS.find(d => d.id === b.devId);
+                return (
+                  <tr key={b.id}>
+                    <td style={{fontFamily:'var(--mono)',fontSize:'11px',color:'var(--text)'}}>{b.id}</td>
+                    <td style={{color:'var(--text)'}}>{dev?.name}</td>
+                    <td>{dev?.team}</td>
+                    <td><span className={`severity-badge ${b.severity}`}>{b.severity}</span></td>
+                    <td>{b.cause}</td>
+                    <td><span className="status-dot" style={{background: b.status==='Open' ? 'var(--red)' : 'var(--green)'}}></span>{b.status}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ── App ───────────────────────────────────────────────────────────────────────
+function App() {
+  const [view, setView] = useState('ic');
+  const [devId, setDevId] = useState('DEV-002');
+  const [month, setMonth] = useState('2026-04');
+
+  const dev = DEVELOPERS.find(d => d.id === devId);
+
+  return (
+    <div className="app">
+      {/* Sidebar */}
+      <aside className="sidebar">
+        <div className="sidebar-brand">
+          <div className="brand-logo">
+            <div className="brand-dot">
+              <svg viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+            </div>
+            <div>
+              <div className="brand-name">DevPulse</div>
+              <div className="brand-sub">Productivity MVP</div>
+            </div>
+          </div>
+        </div>
+
+        <div className="sidebar-section">
+          <div className="sidebar-label">Views</div>
+          <div className={`sidebar-item ${view==='ic' ? 'active' : ''}`} onClick={() => setView('ic')}>
+            <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            Individual contributor
+          </div>
+          <div className={`sidebar-item ${view==='mgr' ? 'active' : ''}`} onClick={() => setView('mgr')}>
+            <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            Manager summary
+          </div>
+        </div>
+
+        <div className="sidebar-section">
+          <div className="sidebar-label">Metrics key</div>
+          {['Lead Time','Cycle Time','Bug Rate','Deploy Freq','PR Throughput'].map(m => (
+            <div className="sidebar-item" key={m} style={{cursor:'default',fontSize:'12px'}}>
+              <span className="sidebar-dot"></span>{m}
+            </div>
+          ))}
+        </div>
+
+        <div className="dev-selector">
+          {view === 'ic' && (
+            <>
+              <label>Developer</label>
+              <select value={devId} onChange={e => setDevId(e.target.value)}>
+                {DEVELOPERS.map(d => <option key={d.id} value={d.id}>{d.name} — {d.level}</option>)}
+              </select>
+            </>
+          )}
+        </div>
+      </aside>
+
+      {/* Main content */}
+      <main className="main">
+        <div className="topbar">
+          <div className="topbar-left">
+            <div>
+              <div className="topbar-title">
+                {view === 'ic' ? `${dev?.name || '—'} · ${dev?.team}` : 'Manager overview'}
+              </div>
+              <div className="topbar-sub">
+                {view === 'ic' ? `${dev?.level} · ${dev?.type}` : '3 teams · 8 developers'}
+              </div>
+            </div>
+          </div>
+          <div className="month-tabs">
+            <div className={`month-tab ${month==='2026-03' ? 'active' : ''}`} onClick={() => setMonth('2026-03')}>March 2026</div>
+            <div className={`month-tab ${month==='2026-04' ? 'active' : ''}`} onClick={() => setMonth('2026-04')}>April 2026</div>
+          </div>
+        </div>
+
+        <div className="content">
+          {view === 'ic'
+            ? <ICView devId={devId} month={month} />
+            : <ManagerView month={month} />
+          }
+        </div>
+      </main>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
